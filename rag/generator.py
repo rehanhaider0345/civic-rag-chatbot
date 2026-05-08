@@ -2,6 +2,7 @@ from groq import Groq
 from config import GROQ_API_KEY
 
 client = Groq(api_key=GROQ_API_KEY)
+genai.configure(api_key=GOOGLE_API_KEY)
 
 def generate_answer(query, docs, system_prompt=None):
     try:
