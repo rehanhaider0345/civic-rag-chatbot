@@ -1,0 +1,81 @@
+ELECTRICITY ISSUES IN PAKISTAN – CIVIC GUIDE
+=============================================
+
+ELECTRICITY DISTRIBUTION COMPANIES BY REGION
+----------------------------------------------
+- LESCO (Lahore Electric Supply Company) – Lahore and Central Punjab: 042-111-000-123
+- IESCO (Islamabad Electric Supply Company) – Islamabad, Rawalpindi, Attock: 051-111-000-123
+- FESCO (Faisalabad Electric Supply Company) – Faisalabad, Jhang, Toba: 041-111-000-123
+- MEPCO (Multan Electric Power Company) – South Punjab: 061-111-000-123
+- GEPCO (Gujranwala Electric Power Company) – Gujranwala, Sialkot, Gujrat: 055-111-000-123
+- HESCO (Hyderabad Electric Supply Company) – Hyderabad, Interior Sindh: 022-111-000-123
+- SEPCO (Sukkur Electric Power Company) – Sukkur and Upper Sindh: 071-111-000-123
+- QESCO (Quetta Electric Supply Company) – Balochistan: 081-111-000-123
+- PESCO (Peshawar Electric Supply Company) – KPK: 091-111-000-123
+- TESCO (Tribal Areas Electric Supply Company) – Tribal Areas: 091-111-000-123
+- K-Electric – Karachi: 118 or 021-111-000-118
+
+HOW TO REPORT A POWER OUTAGE
+------------------------------
+Step 1: Call your DISCO (distribution company) helpline — numbers above
+Step 2: State:
+  - Your full address and meter number (found on your electricity bill)
+  - Time the outage started
+  - Whether it is your house only, or the entire street/area
+Step 3: Note your complaint reference number
+Step 4: For K-Electric (Karachi) customers — also use the K-Electric app or website: https://ke.com.pk
+Step 5: File online at Pakistan Citizen Portal: https://complaints.pakistan.gov.pk → "Electricity"
+
+HOW TO REPORT LOAD SHEDDING BEYOND SCHEDULED HOURS
+----------------------------------------------------
+Step 1: Check your DISCO's official load shedding schedule on their website or call helpline
+Step 2: If outage exceeds the scheduled duration, call the helpline and file a complaint
+Step 3: File on NEPRA (National Electric Power Regulatory Authority) Consumer Portal:
+  - Website: https://nepra.org.pk
+  - Helpline: 051-2600021-23
+  - NEPRA handles complaints against all DISCOs and K-Electric
+
+HOW TO REPORT ELECTRICITY OVERBILLING
+---------------------------------------
+Step 1: Compare your current bill with the same month last year
+Step 2: Call your DISCO helpline and request a meter reading review
+Step 3: If not resolved, file with NEPRA: https://nepra.org.pk/consumer-complaints
+Step 4: File on Pakistan Citizen Portal under "Electricity Overbilling"
+Step 5: You can also visit your DISCO's subdivision office in person with your bill and CNIC
+
+HOW TO REPORT DANGEROUS WIRING OR ELECTRICAL HAZARDS
+------------------------------------------------------
+Step 1: Call your DISCO helpline IMMEDIATELY — this is treated as urgent
+Step 2: Do not touch or go near hanging/exposed wires
+Step 3: Keep children and neighbors away from the hazard
+Step 4: If DISCO does not respond within 2 hours, call 1122 (Rescue) for public safety
+Step 5: File a complaint with NEPRA if DISCO is unresponsive: 051-2600021
+
+HOW TO APPLY FOR A NEW ELECTRICITY CONNECTION
+----------------------------------------------
+Step 1: Visit your nearest DISCO subdivision office
+Step 2: Required documents:
+  - CNIC copy
+  - Proof of ownership or tenancy agreement
+  - Site plan or sketch of the property
+  - Recent utility bill of the area
+Step 3: Pay the application fee (varies by DISCO and connection type)
+Step 4: An inspection will be scheduled — a DISCO engineer visits your site
+Step 5: After approval, connection is usually established within 15-30 working days
+Step 6: Track your application online or via your DISCO helpline
+
+ESCALATION STEPS IF COMPLAINT IS NOT RESOLVED
+-----------------------------------------------
+1. Call DISCO helpline and follow up with your reference number
+2. File with NEPRA Consumer Complaints Portal: https://nepra.org.pk
+3. File on Pakistan Citizen Portal: https://complaints.pakistan.gov.pk
+4. Visit DISCO Regional Office or Chief Engineer's office in person
+5. Contact your local MPA or MNA office
+6. File with Wafaqi Mohtasib (Federal Ombudsman): 051-9213223 or https://mohtasib.gov.pk
+
+IMPORTANT TIPS
+---------------
+- Always keep your latest electricity bill — it has your meter number and reference number needed for all complaints
+- Photograph any visible damage to meters, wires, or transformers as evidence
+- Never attempt to fix electrical issues yourself — always call a certified electrician or your DISCO
+- Report electricity theft in your area to your DISCO — it contributes to higher bills for everyone
