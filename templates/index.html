@@ -1,1 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Civic AI Assistant</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
 
+<body>
+
+<div class="app">
+
+<!-- SIDEBAR -->
+<div class="sidebar">
+    <div class="logo">🏛 Civic AI</div>
+    <div class="sub">
+        AI-powered civic assistant for analyzing and responding to public issues in Pakistan.
+    </div>
+
+    <div class="status">
+        System: Active<br>
+        Engine: RAG + LLM (Groq)<br>
+        Status: Ready
+    </div>
+
+    <div class="sidebar-section-label">Session Stats</div>
+    <div id="statsBox" class="status">
+        <div class="stat-row">🔢 Queries: <strong>0</strong></div>
+        <div class="stat-row">🗑️ Garbage: <strong>0</strong></div>
+        <div class="stat-row">🚨 Emergency: <strong>0</strong></div>
+        <div class="stat-row">💧 Water: <strong>0</strong></div>
+        <div class="stat-row">⚡ Electricity: <strong>0</strong></div>
+    </div>
+
+    <div class="sidebar-section-label">Quick Actions</div>
+    <div id="quickActions" class="quick-actions-container"></div>
+</div>
+
+<!-- MAIN -->
+<div class="main">
+    <div class="header">Civic AI Assistant</div>
+
+    <div id="chat" class="chatbox">
+        <div class="empty" id="empty">
+            👋 Start by describing a civic issue
+        </div>
+    </div>
+
+    <div class="input-bar">
+        <input id="msg" placeholder="Type your issue..." />
+        <button onclick="send()">Send</button>
+    </div>
+</div>
+
+</div>
+
+<script src="{{ url_for('static', filename='script.js') }}"></script>
+
+</body>
+</html>
