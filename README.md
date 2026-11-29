@@ -18,25 +18,40 @@ A RAG chatbot that tells citizens who to contact and what to do about garbage, w
 ![Tests](https://img.shields.io/badge/tests-90_passing-2ea44f)
 ![Vercel](https://img.shields.io/badge/Vercel-000000?logo=vercel&logoColor=white)
 
-<img src="docs/screenshots/chat-light.png" alt="Civic AI answering a garbage collection question in light mode" width="100%" />
+<img src="docs/demo.gif" alt="Asking about uncollected garbage, getting the helpline and steps, then a drafted complaint letter, then switching to dark mode" width="100%" />
+
+<sub>Ask a question → get the right authority, helpline and steps with sources → turn it into a formal complaint letter in one click.</sub>
 
 </div>
 
 ---
 
+## Why
+
+When garbage piles up or the power goes out, most people don't know which department to call, what the helpline is, or how to write a complaint that gets action. Civic AI answers in seconds, in English or Roman Urdu, from a curated knowledge base of Pakistani authorities, and drafts the complaint for you.
+
 ## Screenshots
 
-| Dark mode | Welcome screen |
+| Answer with sources | Dark mode |
 |---|---|
-| <img src="docs/screenshots/chat-dark.png" alt="Answer with a table in dark mode" /> | <img src="docs/screenshots/welcome-light.png" alt="Welcome screen with topic cards" /> |
+| <img src="docs/screenshots/chat-light.png" alt="Answer about garbage collection with topic, match score and sources" /> | <img src="docs/screenshots/chat-dark.png" alt="Answer with a table in dark mode" /> |
 
-| Drafted complaint letter | Welcome (dark) |
+| Welcome screen | Welcome (dark) |
 |---|---|
-| <img src="docs/screenshots/letter-light.png" alt="A drafted complaint letter with copy and download buttons" /> | <img src="docs/screenshots/welcome-dark.png" alt="Welcome screen in dark mode" /> |
+| <img src="docs/screenshots/welcome-light.png" alt="Welcome screen with topic cards" /> | <img src="docs/screenshots/welcome-dark.png" alt="Welcome screen in dark mode" /> |
 
-| Mobile | Mobile menu |
-|---|---|
-| <img src="docs/screenshots/mobile-chat.png" alt="Mobile chat" width="320" /> | <img src="docs/screenshots/mobile-drawer.png" alt="Mobile navigation drawer with emergency helplines" width="320" /> |
+<table>
+<tr>
+<td width="58%"><img src="docs/screenshots/letter-light.png" alt="A drafted complaint letter with copy and download buttons" /></td>
+<td width="21%"><img src="docs/screenshots/mobile-chat.png" alt="Mobile chat" /></td>
+<td width="21%"><img src="docs/screenshots/mobile-drawer.png" alt="Mobile navigation drawer with emergency helplines" /></td>
+</tr>
+<tr>
+<td align="center"><sub>Drafted complaint letter</sub></td>
+<td align="center"><sub>Mobile</sub></td>
+<td align="center"><sub>Mobile menu</sub></td>
+</tr>
+</table>
 
 ## Features
 
