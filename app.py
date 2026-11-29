@@ -44,19 +44,19 @@ def chat():
 @app.route("/health")
 def health():
     """Diagnostics without exposing secrets."""
-    from config import GROQ_API_KEY, MODEL_NAME
+    from config import GROQ_API_KEY
+    from rag.generator import get_client, get_model
     key = (GROQ_API_KEY or "").strip()
     info = {
         "groq_key_set": bool(key),
         "groq_key_prefix_ok": key.startswith("gsk_"),
         "groq_key_has_whitespace": key != (GROQ_API_KEY or ""),
         "groq_key_has_quotes": key[:1] in "\"'" and bool(key),
-        "model": MODEL_NAME,
     }
     try:
-        from rag.generator import get_client
+        info["model"] = get_model()
         get_client().chat.completions.create(
-            model=MODEL_NAME, max_tokens=1,
+            model=info["model"], max_tokens=5,
             messages=[{"role": "user", "content": "ping"}])
         info["groq_ok"] = True
     except Exception as e:

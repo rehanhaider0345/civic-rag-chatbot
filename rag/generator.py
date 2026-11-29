@@ -1,12 +1,28 @@
 from functools import lru_cache
 
 from groq import Groq
-from config import GROQ_API_KEY, MODEL_NAME
+from config import GROQ_API_KEY, MODEL_NAME, MODEL_FALLBACKS
+
+_NON_CHAT = ("whisper", "tts", "guard", "embed", "playai", "orpheus", "distil")
 
 
 @lru_cache(maxsize=1)
 def get_client():
     return Groq(api_key=GROQ_API_KEY)
+
+
+@lru_cache(maxsize=1)
+def get_model():
+    """Use MODEL_NAME if Groq still serves it, else the best available fallback."""
+    try:
+        available = [m.id for m in get_client().models.list().data]
+    except Exception:
+        return MODEL_NAME
+    for name in [MODEL_NAME] + MODEL_FALLBACKS:
+        if name in available:
+            return name
+    chat = [m for m in available if not any(x in m.lower() for x in _NON_CHAT)]
+    return chat[0] if chat else MODEL_NAME
 
 def generate_answer(query, docs, system_prompt=None):
     try:
@@ -29,7 +45,7 @@ def generate_answer(query, docs, system_prompt=None):
         context = "\n\n".join(context_parts)
 
         response = get_client().chat.completions.create(
-            model=MODEL_NAME,
+            model=get_model(),
             messages=[
                 {
                     "role": "system",
@@ -40,7 +56,7 @@ def generate_answer(query, docs, system_prompt=None):
                     "content": f"Context:\n{context}\n\nQuestion: {query}\n\nIf the context does not contain relevant information, say so clearly and provide general civic guidance."
                 }
             ],
-            max_tokens=1024,
+            max_tokens=2048,
             temperature=0.7
         )
 
