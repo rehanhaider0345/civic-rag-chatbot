@@ -67,3 +67,14 @@ def test_llm_failure_is_reported(monkeypatch):
                         lambda *a, **k: {"answer": "down", "ok": False})
     r = pipeline.run_pipeline("water leak")
     assert not r["ok"] and r["sources"] == [] and r["confidence"] is None
+
+
+def test_off_topic_question_cites_nothing(fake_llm):
+    r = pipeline.run_pipeline("write me a python function to sort a list")
+    assert r["intent"] == "general" and r["sources"] == []
+
+
+def test_citations_stay_on_topic(fake_llm):
+    r = pipeline.run_pipeline("Garbage hasn't been collected in my street in Lahore for a week")
+    assert "Electricity Guide" not in r["sources"]
+    assert r["sources"][0] == "Waste Management Guide"

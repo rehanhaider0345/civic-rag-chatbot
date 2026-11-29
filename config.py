@@ -37,6 +37,18 @@ MAX_HISTORY_TURNS = 6           # messages of prior conversation sent to the LLM
 MAX_HISTORY_CHARS = 2000        # per message
 RATE_LIMIT_PER_MIN = int(os.getenv("RATE_LIMIT_PER_MIN", "20"))
 
+# Topics each knowledge-base file covers (used to keep citations on-topic)
+SOURCE_TOPICS = {
+    "crime.txt": {"crime", "emergency"},
+    "electricity.txt": {"electricity"},
+    "emergency.txt": {"emergency", "crime"},
+    "garbage.txt": {"garbage"},
+    "gas_roads.txt": {"gas", "roads"},
+    "general.txt": {"garbage", "water", "electricity", "gas", "roads", "crime", "emergency", "general"},
+    "water.txt": {"water"},
+}
+MIN_CONFIDENCE_TO_CITE = 30     # below this, a "general" question is treated as off-topic: no citations
+
 # Human-readable names for knowledge-base files
 SOURCE_TITLES = {
     "crime.txt": "Crime & Police Guide",

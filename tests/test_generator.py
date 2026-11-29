@@ -40,7 +40,7 @@ def test_generate_ok(monkeypatch):
     monkeypatch.setattr(gen, "get_client", lambda: _fake_client("answer"))
     monkeypatch.setattr(gen, "get_model", lambda: "openai/gpt-oss-120b")
     r = gen.generate_answer("q", [], "hint")
-    assert r == {"answer": "answer", "ok": True}
+    assert r == {"answer": "answer", "ok": True, "grounded": True}
     assert _fake_client.kwargs["reasoning_effort"] == "low"
 
 
@@ -58,3 +58,43 @@ def test_model_fallback_when_default_retired(monkeypatch):
     monkeypatch.setattr(gen, "get_client", lambda: _fake_client(models=("whisper-large-v3", "llama-3.1-8b-instant")))
     assert gen.get_model() == "llama-3.1-8b-instant"
     gen.get_model.cache_clear()
+
+
+CTX = "SNGPL and SSGC helpline 1199. LESCO: 042-111-000-123. K-Electric 118. Police 15. Section 154 CrPC."
+
+
+def test_grounded_numbers_pass():
+    ans = "Call **1199** or LESCO 042\u2011111\u2011000\u2011123 (non-breaking dashes). K-Electric **118**."
+    assert gen.ungrounded_numbers(ans, CTX) == []
+
+
+def test_invented_numbers_are_flagged():
+    ans = "Call SNGPL 1900 or SSGC 1915 right away."
+    assert gen.ungrounded_numbers(ans, CTX) == ["1900", "1915"]
+
+
+def test_durations_years_and_sections_are_not_numbers():
+    ans = "Wait 48 hours, then 15-30 working days. Since 2016 under Section 154. Costs Rs 500."
+    assert gen.ungrounded_numbers(ans, CTX) == []
+
+
+def test_numbers_from_the_user_are_allowed():
+    assert gen.ungrounded_numbers("Your complaint 778899 is noted", CTX, query="complaint no 778899") == []
+
+
+def test_retry_fixes_invented_number(monkeypatch):
+    replies = iter(["Call SNGPL 1900 now.", "Call the gas helpline **1199** now."])
+    client = _fake_client()
+    client.chat.completions.create = lambda **kw: SimpleNamespace(
+        choices=[SimpleNamespace(message=SimpleNamespace(content=next(replies)))])
+    monkeypatch.setattr(gen, "get_client", lambda: client)
+    monkeypatch.setattr(gen, "get_model", lambda: "llama-3.1-8b-instant")
+    r = gen.generate_answer("gas leak", [Doc(CTX, {"source": "gas_roads.txt"})], "hint")
+    assert r["ok"] and r["grounded"] and "1199" in r["answer"] and "1900" not in r["answer"]
+
+
+def test_persistent_invented_number_gets_warning(monkeypatch):
+    monkeypatch.setattr(gen, "get_client", lambda: _fake_client("Call 9876 now."))
+    monkeypatch.setattr(gen, "get_model", lambda: "llama-3.1-8b-instant")
+    r = gen.generate_answer("q", [Doc(CTX, {})], "hint")
+    assert r["ok"] and not r["grounded"] and "couldn't verify" in r["answer"]

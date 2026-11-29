@@ -2,7 +2,13 @@
 import logging
 import re
 
-from config import MAX_HISTORY_TURNS, MAX_SOURCES, MIN_SOURCE_SCORE_RATIO
+from config import (
+    MAX_HISTORY_TURNS,
+    MAX_SOURCES,
+    MIN_CONFIDENCE_TO_CITE,
+    MIN_SOURCE_SCORE_RATIO,
+    SOURCE_TOPICS,
+)
 from rag.action_handler import get_action_prompt, is_action_request
 from rag.generator import generate_answer, source_titles
 from rag.intent import detect_intent, detect_smalltalk, get_system_prompt
@@ -71,6 +77,18 @@ def _retrieval_query(query, history, inherited):
     return f"{last_user}\n{query}" if last_user else query
 
 
+def _citations(docs, intent, confidence):
+    """Cite only documents that are close to the best match and on the detected topic."""
+    if not docs or (intent == "general" and confidence < MIN_CONFIDENCE_TO_CITE):
+        return []
+    best = docs[0].metadata.get("score", 0)
+    strong = [d for d in docs if d.metadata.get("score", 0) >= best * MIN_SOURCE_SCORE_RATIO]
+    if intent == "general":
+        return strong
+    on_topic = [d for d in strong if intent in SOURCE_TOPICS.get(d.metadata.get("source"), {intent})]
+    return on_topic or strong[:1]
+
+
 def run_pipeline(query, history=None):
     history = _drop_echo(_clean_history(history), query)
 
@@ -88,12 +106,7 @@ def run_pipeline(query, history=None):
     log.info("intent=%s inherited=%s action=%s docs=%d confidence=%s",
              intent, inherited, is_action, len(docs), confidence)
 
-    # Only cite documents that are actually close to the best match
-    if docs:
-        best = docs[0].metadata.get("score", 0)
-        cited = [d for d in docs if d.metadata.get("score", 0) >= best * MIN_SOURCE_SCORE_RATIO]
-    else:
-        cited = []
+    cited = _citations(docs, intent, confidence)
 
     result = generate_answer(
         query, docs, get_system_prompt(intent), history=history,
