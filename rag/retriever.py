@@ -1,33 +1,79 @@
-from langchain_community.vectorstores import FAISS
-from config import VECTOR_DB_PATH
-from rag.embeddings import get_embeddings
+"""Hybrid retrieval: dense cosine similarity (Model2Vec) + sparse BM25 keyword score."""
+import json
 import math
+import os
+import re
+from collections import Counter
+from dataclasses import dataclass, field
+from functools import lru_cache
+
+import numpy as np
+
+from config import INDEX_DIR
+from rag.embeddings import embed
+
+DENSE_WEIGHT = 0.7      # share of the final score from semantic similarity
+SIM_FLOOR, SIM_CEIL = 0.15, 0.75   # cosine range mapped to 0-100% confidence
+BM25_K1, BM25_B = 1.5, 0.75
+
+_STOP = set("""a an the and or of to in on for with is are was be my our your i we you it this that
+what how who where when which can do does at by from as me please there their about any""".split())
+
+
+def _tokens(text):
+    return [t for t in re.findall(r"[a-z0-9]+", text.lower()) if t not in _STOP and len(t) > 1]
+
+
+@dataclass
+class Doc:
+    page_content: str
+    metadata: dict = field(default_factory=dict)
+
+
+@lru_cache(maxsize=1)
+def _load_index():
+    vectors = np.load(os.path.join(INDEX_DIR, "embeddings.npy"))
+    with open(os.path.join(INDEX_DIR, "chunks.json"), encoding="utf-8") as f:
+        chunks = json.load(f)
+    tfs = [Counter(_tokens(c["text"])) for c in chunks]
+    lengths = np.array([sum(tf.values()) for tf in tfs], dtype=np.float32)
+    df = Counter(t for tf in tfs for t in tf)
+    n = len(chunks)
+    idf = {t: math.log(1 + (n - d + 0.5) / (d + 0.5)) for t, d in df.items()}
+    return vectors, chunks, tfs, lengths, idf
+
+
+def _bm25(query, tfs, lengths, idf):
+    avg = float(lengths.mean()) or 1.0
+    scores = np.zeros(len(tfs), dtype=np.float32)
+    for t in set(_tokens(query)):
+        if t not in idf:
+            continue
+        for i, tf in enumerate(tfs):
+            f = tf.get(t, 0)
+            if f:
+                scores[i] += idf[t] * f * (BM25_K1 + 1) / (
+                    f + BM25_K1 * (1 - BM25_B + BM25_B * lengths[i] / avg))
+    return scores
+
 
 def get_docs(query, k=5):
-    embeddings = get_embeddings()
-    db = FAISS.load_local(
-        VECTOR_DB_PATH,
-        embeddings,
-        allow_dangerous_deserialization=True
-    )
-
-    results = db.similarity_search_with_score(query, k=k)
-
-    if not results:
+    vectors, chunks, tfs, lengths, idf = _load_index()
+    if not chunks:
         return [], 0
 
-    docs = [r[0] for r in results]
-    scores = [r[1] for r in results]  # L2 distances, typically 0.0 – 2.0
+    dense = vectors @ embed([query])[0]
+    sparse = _bm25(query, tfs, lengths, idf)
+    if sparse.max() > 0:
+        sparse = sparse / sparse.max()
+    hybrid = DENSE_WEIGHT * dense + (1 - DENSE_WEIGHT) * sparse
 
-    # Print raw scores so we can see what FAISS is returning
-    print("RAW FAISS SCORES:", scores)
+    top = np.argsort(-hybrid)[:k]
+    docs = [Doc(chunks[i]["text"], {"source": chunks[i]["source"]}) for i in top]
 
-    # Robust conversion: use exponential decay
-    # score=0 → 100%, score=1 → ~61%, score=2 → ~37%
-    best_score = scores[0]
-    confidence = round(math.exp(-best_score * 0.8) * 100)
+    # Confidence reflects semantic match quality of the best chunk
+    best = float(dense[top].max())
+    confidence = round((best - SIM_FLOOR) / (SIM_CEIL - SIM_FLOOR) * 100)
     confidence = max(0, min(100, confidence))
-
-    print(f"CONFIDENCE: {confidence}%")
-
+    print(f"TOP SIM: {best:.3f}  CONFIDENCE: {confidence}%")
     return docs, confidence

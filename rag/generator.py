@@ -1,8 +1,12 @@
-from groq import Groq
-from config import GROQ_API_KEY
+from functools import lru_cache
 
-client = Groq(api_key=GROQ_API_KEY)
-genai.configure(api_key=GOOGLE_API_KEY)
+from groq import Groq
+from config import GROQ_API_KEY, MODEL_NAME
+
+
+@lru_cache(maxsize=1)
+def get_client():
+    return Groq(api_key=GROQ_API_KEY)
 
 def generate_answer(query, docs, system_prompt=None):
     try:
@@ -24,8 +28,8 @@ def generate_answer(query, docs, system_prompt=None):
 
         context = "\n\n".join(context_parts)
 
-        response = client.chat.completions.create(
-            model="llama-3.3-70b-versatile",
+        response = get_client().chat.completions.create(
+            model=MODEL_NAME,
             messages=[
                 {
                     "role": "system",
@@ -47,4 +51,4 @@ def generate_answer(query, docs, system_prompt=None):
         import traceback
         print("\n GENERATOR ERROR:")
         traceback.print_exc()
-        return {"answer": "GENERATOR FAILED", "sources": []}
+        return {"answer": "⚠️ The AI model is unavailable right now. Please try again shortly.", "sources": []}
