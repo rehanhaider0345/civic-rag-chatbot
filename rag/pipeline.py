@@ -85,7 +85,12 @@ def _citations(docs, intent, confidence):
     strong = [d for d in docs if d.metadata.get("score", 0) >= best * MIN_SOURCE_SCORE_RATIO]
     if intent == "general":
         return strong
-    on_topic = [d for d in strong if intent in SOURCE_TOPICS.get(d.metadata.get("source"), {intent})]
+    def topical(d):
+        return intent in SOURCE_TOPICS.get(d.metadata.get("source"), {intent})
+    on_topic = [d for d in strong if topical(d)]
+    if not on_topic:
+        # No strong match is on-topic: cite the best on-topic document that was retrieved, if any
+        on_topic = [d for d in docs if topical(d)][:1]
     return on_topic or strong[:1]
 
 
@@ -102,7 +107,7 @@ def run_pipeline(query, history=None):
     inherited = own_intent == "general" and intent != "general"
     is_action = is_action_request(query)
 
-    docs, confidence = get_docs(_retrieval_query(query, history, inherited))
+    docs, confidence = get_docs(_retrieval_query(query, history, inherited), intent=intent)
     log.info("intent=%s inherited=%s action=%s docs=%d confidence=%s",
              intent, inherited, is_action, len(docs), confidence)
 

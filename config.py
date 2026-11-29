@@ -30,6 +30,7 @@ LLM_TIMEOUT_S = 25
 
 # Retrieval
 TOP_K = 5
+TOPIC_BOOST = 0.1               # added to the score of chunks whose document matches the detected topic
 MIN_SOURCE_SCORE_RATIO = 0.8    # cite a document only if it scores >= 80% of the best chunk
 MAX_SOURCES = 3
 

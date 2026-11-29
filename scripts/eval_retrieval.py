@@ -12,7 +12,18 @@ import numpy as np
 
 import rag.retriever as r
 from rag.embeddings import embed
+from rag.intent import detect_intent
 from tests.eval_set import EVAL_SET
+
+
+def production_ranks():
+    """Full production retrieval: hybrid + Roman Urdu expansion + topic boost."""
+    out = []
+    for q, expected in EVAL_SET:
+        docs, _ = r.get_docs(q, intent=detect_intent(q))
+        order = [d.metadata["source"] for d in docs]
+        out.append(order.index(expected) + 1 if expected in order else None)
+    return out
 
 
 def ranks(weight):
@@ -39,7 +50,9 @@ def metrics(rs):
 
 if __name__ == "__main__":
     print(f"{len(EVAL_SET)} labelled queries\n")
-    print(f"{'method':<22}{'hit@1':>8}{'hit@3':>8}{'MRR':>8}")
+    print(f"{'method':<26}{'hit@1':>8}{'hit@3':>8}{'MRR':>8}")
     for name, w in [("Dense only", 1.0), ("BM25 only", 0.0), (f"Hybrid (w={r.DENSE_WEIGHT})", r.DENSE_WEIGHT)]:
         h1, h3, mrr = metrics(ranks(w))
-        print(f"{name:<22}{h1:>8.2f}{h3:>8.2f}{mrr:>8.2f}")
+        print(f"{name:<26}{h1:>8.2f}{h3:>8.2f}{mrr:>8.2f}")
+    h1, h3, mrr = metrics(production_ranks())
+    print(f"{'Hybrid + topic boost':<26}{h1:>8.2f}{h3:>8.2f}{mrr:>8.2f}")

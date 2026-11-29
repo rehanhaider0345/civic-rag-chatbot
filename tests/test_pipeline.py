@@ -78,3 +78,10 @@ def test_citations_stay_on_topic(fake_llm):
     r = pipeline.run_pipeline("Garbage hasn't been collected in my street in Lahore for a week")
     assert "Electricity Guide" not in r["sources"]
     assert r["sources"][0] == "Waste Management Guide"
+
+
+def test_multi_city_water_question_cites_water_guide(fake_llm):
+    r = pipeline.run_pipeline("Which authority handles water complaints in Karachi, Lahore and Islamabad? Give a table.")
+    assert r["intent"] == "water"
+    assert r["sources"][0] == "Water & Drainage Guide"
+    assert "Waste Management Guide" not in r["sources"]

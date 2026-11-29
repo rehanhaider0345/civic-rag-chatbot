@@ -10,7 +10,7 @@ from functools import lru_cache
 
 import numpy as np
 
-from config import INDEX_DIR, TOP_K
+from config import INDEX_DIR, SOURCE_TOPICS, TOP_K, TOPIC_BOOST
 from rag.embeddings import embed
 
 log = logging.getLogger(__name__)
@@ -79,7 +79,7 @@ def _bm25(query, tfs, lengths, idf):
     return scores
 
 
-def get_docs(query, k=TOP_K):
+def get_docs(query, k=TOP_K, intent=None):
     """Return (docs, confidence). Each doc carries its hybrid score in metadata."""
     vectors, chunks, tfs, lengths, idf = _load_index()
     if not chunks or not query.strip():
@@ -91,6 +91,11 @@ def get_docs(query, k=TOP_K):
     if sparse.max() > 0:
         sparse = sparse / sparse.max()
     hybrid = DENSE_WEIGHT * dense + (1 - DENSE_WEIGHT) * sparse
+    if intent and intent != "general":
+        # Small boost for chunks from documents about the detected topic
+        boost = np.array([TOPIC_BOOST if intent in SOURCE_TOPICS.get(c["source"], ()) else 0.0
+                          for c in chunks], dtype=np.float32)
+        hybrid = hybrid + boost
 
     top = np.argsort(-hybrid)[:k]
     docs = [Doc(chunks[i]["text"], {"source": chunks[i]["source"], "score": float(hybrid[i])})

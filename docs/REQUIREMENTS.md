@@ -2,7 +2,7 @@
 
 This document lists what Civic AI must do (functional requirements), how well it must do it (non-functional requirements), how each requirement is verified, and the defects found and fixed during the quality review.
 
-Verification layers: unit and API tests (89, pytest), a retrieval benchmark, and a live end-to-end evaluation against production covering civic, Roman Urdu, follow-up, off-topic, greeting and invalid-input cases.
+Verification layers: unit and API tests (90, pytest), a retrieval benchmark, and a live end-to-end evaluation against production covering civic, Roman Urdu, follow-up, off-topic, greeting and invalid-input cases.
 
 ## 1. Scope
 
@@ -32,7 +32,7 @@ Out of scope: legal advice, filing complaints on the user's behalf, real-time ou
 
 | ID | Category | Requirement | How it is met / verified |
 |---|---|---|---|
-| NFR-1 | Accuracy (retrieval) | hit@3 ≥ 0.90 and MRR ≥ 0.75 on the labelled evaluation set | Hybrid search scores hit@3 0.96, MRR 0.83. Enforced in CI by `test_retrieval.py` |
+| NFR-1 | Accuracy (retrieval) | hit@3 ≥ 0.90 and MRR ≥ 0.75 on the labelled evaluation set | Production retrieval scores hit@3 0.96, MRR 0.88. Enforced in CI by `test_retrieval.py` |
 | NFR-2 | Groundedness | Phone numbers, URLs and procedures must come from the knowledge base; never invented | System prompt rule 1, plus a **groundedness guard**: phone-like numbers not in the retrieved context trigger one corrective regeneration, then a visible warning. `test_generator.py` (guard tests) |
 | NFR-3 | Performance | Typical answer in < 5 s; small talk in < 1.5 s | Measured on Vercel: about 3 s for RAG answers, about 1 s for small talk. `reasoning_effort=low`, `latency_ms` returned on every response |
 | NFR-4 | Deployability | Serverless bundle well under Vercel's 250 MB limit; no PyTorch | About 110 MB: Model2Vec static embeddings (30 MB) and a NumPy index |
@@ -55,9 +55,10 @@ Out of scope: legal advice, filing complaints on the user's behalf, real-time ou
 |---|---|---|---|
 | Dense only (Model2Vec) | 0.44 | 0.85 | 0.66 |
 | BM25 only | 0.63 | 0.81 | 0.74 |
-| **Hybrid (0.7 dense + 0.3 BM25)** | **0.70** | **0.96** | **0.83** |
+| Hybrid (0.7 dense + 0.3 BM25) | 0.70 | 0.96 | 0.83 |
+| **Hybrid + topic boost** (production) | **0.78** | **0.96** | **0.88** |
 
-A weight sweep from 0.3 to 0.8 found 0.6 to 0.8 best; 0.7 is used.
+A weight sweep from 0.3 to 0.8 found 0.6 to 0.8 best; 0.7 is used. Chunks from documents on the detected topic get a +0.1 boost.
 
 ## 5. Defects found and fixed
 
@@ -83,6 +84,7 @@ A weight sweep from 0.3 to 0.8 found 0.6 to 0.8 best; 0.7 is used.
 | D-18 | Off-topic answers listed unrelated sources; the garbage answer cited the Electricity Guide | Misleading citations | Topic-aware citation filter; no citations for off-topic |
 | D-19 | Live evaluation: a burst of requests hit Groq's free-tier token limit and a follow-up letter returned 503 | Failed answers under load | One retry on an available backup model |
 | D-20 | Roman Urdu questions ("bijli nahi hai") retrieved weakly (match 18%) and one answer sent an electricity problem to WASA | Wrong authority | Roman Urdu → English query expansion |
+| D-21 | A multi-city water question cited only the Waste Management Guide (water.txt ranked 3rd) | Wrong citation | Topic boost in retrieval + on-topic citation fallback |
 
 ## 6. Known limitations
 
