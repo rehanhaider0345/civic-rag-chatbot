@@ -41,6 +41,30 @@ def chat():
         })
 
 
+@app.route("/health")
+def health():
+    """Diagnostics without exposing secrets."""
+    from config import GROQ_API_KEY, MODEL_NAME
+    key = (GROQ_API_KEY or "").strip()
+    info = {
+        "groq_key_set": bool(key),
+        "groq_key_prefix_ok": key.startswith("gsk_"),
+        "groq_key_has_whitespace": key != (GROQ_API_KEY or ""),
+        "groq_key_has_quotes": key[:1] in "\"'" and bool(key),
+        "model": MODEL_NAME,
+    }
+    try:
+        from rag.generator import get_client
+        get_client().chat.completions.create(
+            model=MODEL_NAME, max_tokens=1,
+            messages=[{"role": "user", "content": "ping"}])
+        info["groq_ok"] = True
+    except Exception as e:
+        info["groq_ok"] = False
+        info["groq_error"] = f"{type(e).__name__}: {str(e)[:200]}"
+    return jsonify(info)
+
+
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", 5000))
     app.run(host="0.0.0.0", port=port)
