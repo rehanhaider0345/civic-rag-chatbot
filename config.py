@@ -22,6 +22,8 @@ MODEL_FALLBACKS = [
     "openai/gpt-oss-20b",
     "llama-3.1-8b-instant",
 ]
+# Used for a single retry when the primary model is rate-limited or erroring:
+# the first available model in MODEL_FALLBACKS other than the primary.
 LLM_TEMPERATURE = 0.3
 LLM_MAX_TOKENS = 2048
 LLM_TIMEOUT_S = 25
@@ -47,7 +49,7 @@ SOURCE_TOPICS = {
     "general.txt": {"garbage", "water", "electricity", "gas", "roads", "crime", "emergency", "general"},
     "water.txt": {"water"},
 }
-MIN_CONFIDENCE_TO_CITE = 30     # below this, a "general" question is treated as off-topic: no citations
+MIN_CONFIDENCE_TO_CITE = 50     # below this, a "general" question is treated as off-topic: no citations
 
 # Human-readable names for knowledge-base files
 SOURCE_TITLES = {

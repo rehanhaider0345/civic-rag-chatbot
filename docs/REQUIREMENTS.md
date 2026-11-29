@@ -2,6 +2,8 @@
 
 This document lists what Civic AI must do (functional requirements), how well it must do it (non-functional requirements), how each requirement is verified, and the defects found and fixed during the quality review.
 
+Verification layers: unit and API tests (89, pytest), a retrieval benchmark, and a live end-to-end evaluation against production covering civic, Roman Urdu, follow-up, off-topic, greeting and invalid-input cases.
+
 ## 1. Scope
 
 Civic AI helps citizens of Pakistan with civic problems: garbage and sanitation, water and drainage, electricity, gas, roads and streetlights, crime and police, and emergencies. It answers from a curated knowledge base, points users to the right authority and helpline, and drafts formal complaint letters.
@@ -17,9 +19,9 @@ Out of scope: legal advice, filing complaints on the user's behalf, real-time ou
 | FR-3 | Draft a formal complaint letter or email addressed to the right authority when the user explicitly asks for one, and not for ordinary questions that contain words like "apply" or "email". | `test_actions.py` (16 cases) |
 | FR-4 | Understand follow-ups ("write a letter for this", "how do I escalate it?") using the earlier conversation, for both topic and retrieval. | `test_pipeline.py::test_followup_inherits_topic_and_drafts_letter` |
 | FR-5 | Reply instantly to greetings, thanks, goodbyes and "what can you do?" without calling the LLM. | `test_intent.py::test_smalltalk`, `test_pipeline.py::test_smalltalk_skips_llm` |
-| FR-6 | Decline off-topic questions politely and steer back to civic help. | System prompt rule 4, live smoke test |
+| FR-6 | Decline off-topic questions politely and steer back to civic help, without citing sources. | System prompt rule 4, `test_pipeline.py::test_off_topic_question_cites_nothing`, live eval |
 | FR-7 | Prioritise the emergency number and safety steps when someone may be in danger. | System prompt rule 3, `INTENT_PROMPTS["emergency"]` |
-| FR-8 | Show the topic, a retrieval-match score and the knowledge-base sources for each answer. Cite only sources close to the best match (max 3). | `test_pipeline.py::test_weak_sources_not_cited` |
+| FR-8 | Show the topic, a retrieval-match score and the knowledge-base sources for each answer. Cite only on-topic sources close to the best match (max 3). | `test_pipeline.py::test_weak_sources_not_cited`, `test_citations_stay_on_topic` |
 | FR-9 | Reply in the user's language (English, Urdu or Roman Urdu). | System prompt rule 6 |
 | FR-10 | Save conversations in the browser, list recent chats, and allow opening, deleting and starting new chats. | Manual UI test |
 | FR-11 | Copy any answer; copy or download a drafted letter as `.txt`; regenerate the last answer; retry after an error. | Manual UI test |
@@ -30,11 +32,11 @@ Out of scope: legal advice, filing complaints on the user's behalf, real-time ou
 
 | ID | Category | Requirement | How it is met / verified |
 |---|---|---|---|
-| NFR-1 | Accuracy (retrieval) | hit@3 ≥ 0.90 and MRR ≥ 0.75 on the labelled evaluation set | Hybrid search scores hit@3 0.93, MRR 0.81. Enforced in CI by `test_retrieval.py` |
-| NFR-2 | Groundedness | Phone numbers, URLs and procedures must come from the knowledge base; never invented | System prompt rule 1, `test_generator.py::test_prompt_forbids_invented_numbers` |
+| NFR-1 | Accuracy (retrieval) | hit@3 ≥ 0.90 and MRR ≥ 0.75 on the labelled evaluation set | Hybrid search scores hit@3 0.96, MRR 0.83. Enforced in CI by `test_retrieval.py` |
+| NFR-2 | Groundedness | Phone numbers, URLs and procedures must come from the knowledge base; never invented | System prompt rule 1, plus a **groundedness guard**: phone-like numbers not in the retrieved context trigger one corrective regeneration, then a visible warning. `test_generator.py` (guard tests) |
 | NFR-3 | Performance | Typical answer in < 5 s; small talk in < 1.5 s | Measured on Vercel: about 3 s for RAG answers, about 1 s for small talk. `reasoning_effort=low`, `latency_ms` returned on every response |
 | NFR-4 | Deployability | Serverless bundle well under Vercel's 250 MB limit; no PyTorch | About 110 MB: Model2Vec static embeddings (30 MB) and a NumPy index |
-| NFR-5 | Availability / resilience | If the configured LLM is retired, switch to an available model automatically. LLM calls time out at 25 s with 1 retry. Failures return a clear message with emergency numbers, not a crash | `test_generator.py::test_model_fallback_when_default_retired`, `test_generate_empty_or_error_is_graceful`, `test_api.py::test_llm_down_returns_503` |
+| NFR-5 | Availability / resilience | If the configured LLM is retired, switch to an available model automatically. If it is rate-limited or erroring, retry once on a backup model. LLM calls time out at 25 s with 1 retry. Failures return a clear message with emergency numbers, not a crash | `test_generator.py::test_model_fallback_when_default_retired`, `test_generate_empty_or_error_is_graceful`, `test_backup_model_used_when_primary_rate_limited`, `test_api.py::test_llm_down_returns_503` |
 | NFR-6 | Security: input | Message ≤ 1000 chars, body ≤ 64 KB, history must be well-formed user/assistant turns (no injected `system` roles), each ≤ 2000 chars | `test_api.py::test_chat_rejects_bad_input`, `test_history_is_sanitised`, `test_body_too_large` |
 | NFR-7 | Security: abuse | Per-IP rate limit (20 requests/min, configurable) to protect the API key | `test_api.py::test_rate_limit` |
 | NFR-8 | Security: output | LLM Markdown is sanitised with DOMPurify before rendering. CSP, `X-Frame-Options`, `nosniff`, `Referrer-Policy` and `Permissions-Policy` headers | `test_api.py::test_home_page` |
@@ -47,13 +49,13 @@ Out of scope: legal advice, filing complaints on the user's behalf, real-time ou
 
 ## 4. Retrieval evaluation
 
-27 labelled questions (English, Roman Urdu, city-specific, paraphrased) in [`tests/eval_set.py`](../tests/eval_set.py). Run `python -m scripts.eval_retrieval`:
+27 labelled questions (English, Roman Urdu, city-specific, paraphrased) in [`tests/eval_set.py`](../tests/eval_set.py). Roman Urdu words (*bijli*, *pani*, *kachra*…) are expanded with English terms before search. Run `python -m scripts.eval_retrieval`:
 
 | Method | hit@1 | hit@3 | MRR |
 |---|---|---|---|
-| Dense only (Model2Vec) | 0.48 | 0.81 | 0.65 |
-| BM25 only | 0.63 | 0.78 | 0.72 |
-| **Hybrid (0.7 dense + 0.3 BM25)** | **0.70** | **0.93** | **0.81** |
+| Dense only (Model2Vec) | 0.44 | 0.85 | 0.66 |
+| BM25 only | 0.63 | 0.81 | 0.74 |
+| **Hybrid (0.7 dense + 0.3 BM25)** | **0.70** | **0.96** | **0.83** |
 
 A weight sweep from 0.3 to 0.8 found 0.6 to 0.8 best; 0.7 is used.
 
@@ -76,6 +78,11 @@ A weight sweep from 0.3 to 0.8 found 0.6 to 0.8 best; 0.7 is used.
 | D-13 | Raw Markdown shown (`**`, `|`) | Unreadable answers | marked + DOMPurify rendering |
 | D-14 | Follow-up chip "Which hospital is nearest?" | Bot cannot know location | Rewritten, answerable follow-ups per topic |
 | D-15 | Stray duplicate `index.html` / `style.css` at the root and an empty `report_final.docx` | Confusing repo | Removed |
+| D-16 | Live evaluation: the model invented gas helplines ("SNGPL 1900, SSGC 1915"; the real number is 1199) | Dangerous misinformation | Groundedness guard on numbers + corrective retry |
+| D-17 | Roman Urdu questions answered in Urdu script | Hard to read for the user | Explicit script-matching rule |
+| D-18 | Off-topic answers listed unrelated sources; the garbage answer cited the Electricity Guide | Misleading citations | Topic-aware citation filter; no citations for off-topic |
+| D-19 | Live evaluation: a burst of requests hit Groq's free-tier token limit and a follow-up letter returned 503 | Failed answers under load | One retry on an available backup model |
+| D-20 | Roman Urdu questions ("bijli nahi hai") retrieved weakly (match 18%) and one answer sent an electricity problem to WASA | Wrong authority | Roman Urdu → English query expansion |
 
 ## 6. Known limitations
 

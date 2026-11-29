@@ -27,6 +27,25 @@ def _tokens(text):
     return [t for t in re.findall(r"[a-z0-9]+", text.lower()) if t not in _STOP and len(t) > 1]
 
 
+# Roman Urdu -> English terms, appended to the query so both dense and BM25
+# search can match the English knowledge base.
+ROMAN_URDU = {
+    "bijli": "electricity power outage", "light": "electricity", "pani": "water supply",
+    "kachra": "garbage waste", "kooda": "garbage waste", "safai": "sanitation cleaning",
+    "nala": "drain drainage", "gutter": "sewage manhole", "sadak": "road", "sarak": "road",
+    "chori": "theft stolen", "chor": "thief theft", "dakaiti": "robbery", "thana": "police station",
+    "aag": "fire", "hadsa": "accident", "zakhmi": "injured", "shikayat": "complaint",
+    "darkhwast": "application complaint", "arzi": "application", "bill": "bill billing",
+    "ghante": "hours", "mohalla": "neighbourhood street", "gali": "street",
+}
+
+
+def expand_query(query):
+    words = re.findall(r"[a-z]+", query.lower())
+    extra = [ROMAN_URDU[w] for w in words if w in ROMAN_URDU]
+    return f"{query} {' '.join(extra)}" if extra else query
+
+
 @dataclass
 class Doc:
     page_content: str
@@ -66,6 +85,7 @@ def get_docs(query, k=TOP_K):
     if not chunks or not query.strip():
         return [], 0
 
+    query = expand_query(query)
     dense = vectors @ embed([query])[0]
     sparse = _bm25(query, tfs, lengths, idf)
     if sparse.max() > 0:

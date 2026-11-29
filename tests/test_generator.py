@@ -46,18 +46,44 @@ def test_generate_ok(monkeypatch):
 
 def test_generate_empty_or_error_is_graceful(monkeypatch):
     monkeypatch.setattr(gen, "get_model", lambda: "llama-3.1-8b-instant")
+    monkeypatch.setattr(gen, "get_backup_model", lambda: None)
     for client in (_fake_client(""), _fake_client(exc=RuntimeError("boom"))):
         monkeypatch.setattr(gen, "get_client", lambda c=client: c)
         r = gen.generate_answer("q", [], "hint")
         assert not r["ok"] and "1122" in r["answer"]
 
 
+def _clear():
+    for f in (gen.available_models, gen.get_model, gen.get_backup_model):
+        f.cache_clear()
+
+
 def test_model_fallback_when_default_retired(monkeypatch):
-    gen.get_model.cache_clear()
+    _clear()
     monkeypatch.setattr(gen, "MODEL_NAME", "retired-model")
     monkeypatch.setattr(gen, "get_client", lambda: _fake_client(models=("whisper-large-v3", "llama-3.1-8b-instant")))
     assert gen.get_model() == "llama-3.1-8b-instant"
-    gen.get_model.cache_clear()
+    _clear()
+
+
+def test_backup_model_used_when_primary_rate_limited(monkeypatch):
+    used = []
+
+    def create(**kw):
+        used.append(kw["model"])
+        if kw["model"] == "openai/gpt-oss-120b":
+            raise RuntimeError("429 rate limit")
+        assert "reasoning_effort" not in kw
+        return SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(content="ok from backup"))])
+
+    client = _fake_client(models=("openai/gpt-oss-120b", "openai/gpt-oss-20b"))
+    client.chat.completions.create = create
+    monkeypatch.setattr(gen, "get_client", lambda: client)
+    monkeypatch.setattr(gen, "get_model", lambda: "openai/gpt-oss-120b")
+    monkeypatch.setattr(gen, "get_backup_model", lambda: "openai/gpt-oss-20b")
+    r = gen.generate_answer("q", [], "hint")
+    assert r["ok"] and r["answer"] == "ok from backup"
+    assert used == ["openai/gpt-oss-120b", "openai/gpt-oss-20b"]
 
 
 CTX = "SNGPL and SSGC helpline 1199. LESCO: 042-111-000-123. K-Electric 118. Police 15. Section 154 CrPC."

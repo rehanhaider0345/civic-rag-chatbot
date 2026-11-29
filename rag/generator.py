@@ -39,12 +39,29 @@ def get_client():
 
 
 @lru_cache(maxsize=1)
+def available_models():
+    try:
+        return tuple(m.id for m in get_client().models.list().data)
+    except Exception:
+        log.warning("could not list Groq models")
+        return ()
+
+
+@lru_cache(maxsize=1)
+def get_backup_model():
+    """First available fallback that differs from the primary model, or None."""
+    primary, available = get_model(), available_models()
+    for name in MODEL_FALLBACKS:
+        if name != primary and (not available or name in available):
+            return name
+    return None
+
+
+@lru_cache(maxsize=1)
 def get_model():
     """Use MODEL_NAME if Groq still serves it, else the best available fallback."""
-    try:
-        available = [m.id for m in get_client().models.list().data]
-    except Exception:
-        log.warning("could not list Groq models; using %s", MODEL_NAME)
+    available = available_models()
+    if not available:
         return MODEL_NAME
     for name in [MODEL_NAME] + MODEL_FALLBACKS:
         if name in available:
@@ -106,12 +123,27 @@ def ungrounded_numbers(answer, context, query=""):
     return list(dict.fromkeys(bad))
 
 
-def _complete(kwargs):
+def _call(kwargs):
     response = get_client().chat.completions.create(**kwargs)
     answer = (response.choices[0].message.content or "").strip()
     if not answer:
         raise ValueError("empty completion")
     return answer
+
+
+def _complete(kwargs):
+    """Call the primary model; on rate limits, timeouts or server errors, retry once on a
+    lighter backup model (it has its own quota on Groq's free tier)."""
+    try:
+        return _call(kwargs)
+    except Exception as e:
+        backup = get_backup_model()
+        if not backup or backup == kwargs["model"]:
+            raise
+        log.warning("primary model failed (%s); falling back to %s", type(e).__name__, backup)
+        retry = {k: v for k, v in kwargs.items() if k != "reasoning_effort"}
+        retry["model"] = backup
+        return _call(retry)
 
 
 def generate_answer(query, docs, topic_hint, history=None, task_prompt=None):

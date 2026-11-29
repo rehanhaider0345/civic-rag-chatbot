@@ -19,6 +19,7 @@ def ranks(weight):
     vectors, chunks, tfs, lengths, idf = r._load_index()
     out = []
     for q, expected in EVAL_SET:
+        q = r.expand_query(q)
         dense = vectors @ embed([q])[0]
         sparse = r._bm25(q, tfs, lengths, idf)
         if sparse.max() > 0:

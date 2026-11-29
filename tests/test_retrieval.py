@@ -35,3 +35,9 @@ def test_docs_carry_score_and_source():
     assert docs and all("score" in d.metadata and "source" in d.metadata for d in docs)
     scores = [d.metadata["score"] for d in docs]
     assert scores == sorted(scores, reverse=True)
+
+
+def test_roman_urdu_expansion_finds_english_docs():
+    docs, conf = get_docs("bijli 6 ghante se nahi hai")
+    assert docs[0].metadata["source"] in ("electricity.txt", "general.txt")
+    assert any(d.metadata["source"] == "electricity.txt" for d in docs[:3])
