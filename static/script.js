@@ -168,8 +168,14 @@ function addBotMessage(text, sources, intent, isAction, confidence = 0) {
         msg.appendChild(label);
     }
 
-    const textNode = document.createElement("span");
-    textNode.innerText = text;
+    const textNode = document.createElement("div");
+    textNode.className = "md";
+    if (window.marked && window.DOMPurify) {
+        textNode.innerHTML = DOMPurify.sanitize(marked.parse(text, { breaks: true }));
+        if (isAction) msg.style.whiteSpace = "normal";
+    } else {
+        textNode.innerText = text;
+    }
     msg.appendChild(textNode);
 
     // Source tag

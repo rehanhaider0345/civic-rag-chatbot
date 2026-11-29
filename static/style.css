@@ -382,3 +382,16 @@ button:disabled:hover {
     border-radius: 99px;
     transition: width 0.8s cubic-bezier(0.4, 0, 0.2, 1);
 }
+/* Rendered markdown inside bot replies */
+.md { line-height: 1.55; }
+.md > :first-child { margin-top: 0; }
+.md > :last-child { margin-bottom: 0; }
+.md h1, .md h2, .md h3 { font-size: 1em; margin: 12px 0 6px; }
+.md p { margin: 6px 0; }
+.md ul, .md ol { margin: 6px 0; padding-left: 20px; }
+.md hr { border: none; border-top: 1px solid rgba(148, 163, 184, 0.25); margin: 10px 0; }
+.md table { border-collapse: collapse; margin: 8px 0; font-size: 13px; display: block; overflow-x: auto; }
+.md th, .md td { border: 1px solid rgba(148, 163, 184, 0.3); padding: 5px 8px; text-align: left; vertical-align: top; }
+.md th { background: rgba(14, 165, 233, 0.12); }
+.md code { background: rgba(148, 163, 184, 0.15); padding: 1px 4px; border-radius: 4px; }
+.md a { color: #38bdf8; }
