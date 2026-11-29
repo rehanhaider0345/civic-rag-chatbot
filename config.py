@@ -1,6 +1,7 @@
 import os
 
 from dotenv import load_dotenv
+
 load_dotenv()
 
 GROQ_API_KEY = (os.getenv("GROQ_API_KEY") or "").strip().strip('"').strip("'") or None
@@ -11,9 +12,8 @@ DOCUMENTS_DIR = os.path.join(BASE_DIR, "data", "documents")
 INDEX_DIR = os.path.join(BASE_DIR, "data", "index")
 EMBED_MODEL_PATH = os.path.join(BASE_DIR, "models", "potion-base-8M")
 
-# Model config
-# Override with the GROQ_MODEL env var. If the model is retired, the generator
-# falls back to the first available model in MODEL_FALLBACKS (or any chat model).
+# LLM. Override with the GROQ_MODEL env var. If the model is retired, the
+# generator falls back to the first available model in MODEL_FALLBACKS.
 MODEL_NAME = os.getenv("GROQ_MODEL", "openai/gpt-oss-120b")
 MODEL_FALLBACKS = [
     "openai/gpt-oss-120b",
@@ -22,3 +22,28 @@ MODEL_FALLBACKS = [
     "openai/gpt-oss-20b",
     "llama-3.1-8b-instant",
 ]
+LLM_TEMPERATURE = 0.3
+LLM_MAX_TOKENS = 2048
+LLM_TIMEOUT_S = 25
+
+# Retrieval
+TOP_K = 5
+MIN_SOURCE_SCORE_RATIO = 0.8    # cite a document only if it scores >= 80% of the best chunk
+MAX_SOURCES = 3
+
+# API limits
+MAX_MESSAGE_CHARS = 1000
+MAX_HISTORY_TURNS = 6           # messages of prior conversation sent to the LLM
+MAX_HISTORY_CHARS = 2000        # per message
+RATE_LIMIT_PER_MIN = int(os.getenv("RATE_LIMIT_PER_MIN", "20"))
+
+# Human-readable names for knowledge-base files
+SOURCE_TITLES = {
+    "crime.txt": "Crime & Police Guide",
+    "electricity.txt": "Electricity Guide",
+    "emergency.txt": "Emergency Services Guide",
+    "garbage.txt": "Waste Management Guide",
+    "gas_roads.txt": "Gas, Roads & Streetlights Guide",
+    "general.txt": "General Civic Guidelines",
+    "water.txt": "Water & Drainage Guide",
+}

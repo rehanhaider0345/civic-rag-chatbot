@@ -1,0 +1,6 @@
+line-length = 120
+extend-exclude = ["venv", "models"]
+
+[lint]
+select = ["E", "F", "W", "I", "B"]
+ignore = ["E501"]

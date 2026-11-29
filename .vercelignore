@@ -2,5 +2,8 @@ venv/
 __pycache__/
 *.pyc
 .env
-report_final.docx
+tests/
+scripts/
+docs/
+.github/
 models/potion-base-8M/README.md

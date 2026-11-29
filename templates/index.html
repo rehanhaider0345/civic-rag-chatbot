@@ -1,63 +1,105 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
 <meta charset="UTF-8">
-<title>Civic AI Assistant</title>
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Civic AI · Your civic assistant for Pakistan</title>
+<meta name="description" content="Ask about garbage, water, electricity, gas, roads, crime or emergencies in Pakistan. Get the right authority, helpline and next steps, or a ready-to-send complaint letter.">
+<meta name="theme-color" content="#0f7a5a">
+<link rel="icon" href="{{ url_for('static', filename='favicon.svg') }}" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+<script src="{{ url_for('static', filename='theme.js') }}"></script>
 </head>
-
 <body>
+<div class="app" id="app">
 
-<div class="app">
-
-<!-- SIDEBAR -->
-<div class="sidebar">
-    <div class="logo">🏛 Civic AI</div>
-    <div class="sub">
-        AI-powered civic assistant for analyzing and responding to public issues in Pakistan.
+  <!-- ============ SIDEBAR ============ -->
+  <aside class="sidebar" id="sidebar" aria-label="Sidebar">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true"><i data-lucide="landmark"></i></span>
+      <span class="brand-name">Civic<span>AI</span></span>
+      <button class="icon-btn only-mobile" id="closeSidebar" aria-label="Close menu"><i data-lucide="x"></i></button>
     </div>
 
-    <div class="status">
-        System: Active<br>
-        Engine: RAG + LLM (Groq)<br>
-        Status: Ready
+    <button class="btn-primary new-chat" id="newChat">
+      <i data-lucide="plus"></i><span>New chat</span><kbd>⌘K</kbd>
+    </button>
+
+    <nav class="side-section">
+      <div class="side-label">Topics</div>
+      <ul class="topic-list" id="topicList"></ul>
+    </nav>
+
+    <div class="side-section recents">
+      <div class="side-label">Recent chats</div>
+      <ul class="recent-list" id="recentList"></ul>
     </div>
 
-    <div class="sidebar-section-label">Session Stats</div>
-    <div id="statsBox" class="status">
-        <div class="stat-row">🔢 Queries: <strong>0</strong></div>
-        <div class="stat-row">🗑️ Garbage: <strong>0</strong></div>
-        <div class="stat-row">🚨 Emergency: <strong>0</strong></div>
-        <div class="stat-row">💧 Water: <strong>0</strong></div>
-        <div class="stat-row">⚡ Electricity: <strong>0</strong></div>
+    <div class="helplines" aria-label="Emergency helplines">
+      <div class="helplines-head"><i data-lucide="siren"></i>Emergency helplines</div>
+      <div class="helpline-grid">
+        <a href="tel:15"><strong>15</strong><span>Police</span></a>
+        <a href="tel:1122"><strong>1122</strong><span>Rescue</span></a>
+        <a href="tel:115"><strong>115</strong><span>Edhi</span></a>
+        <a href="tel:1199"><strong>1199</strong><span>Gas leak</span></a>
+      </div>
     </div>
+  </aside>
+  <div class="scrim" id="scrim"></div>
 
-    <div class="sidebar-section-label">Quick Actions</div>
-    <div id="quickActions" class="quick-actions-container"></div>
-</div>
-
-<!-- MAIN -->
-<div class="main">
-    <div class="header">Civic AI Assistant</div>
-
-    <div id="chat" class="chatbox">
-        <div class="empty" id="empty">
-            👋 Start by describing a civic issue
+  <!-- ============ MAIN ============ -->
+  <main class="main">
+    <header class="topbar">
+      <button class="icon-btn only-mobile" id="openSidebar" aria-label="Open menu"><i data-lucide="menu"></i></button>
+      <div class="topbar-title" id="chatTitle">New conversation</div>
+      <div class="topbar-actions">
+        <span class="status-pill" id="statusPill"><span class="dot"></span><span id="statusText">Online</span></span>
+        <div class="theme-switch" role="radiogroup" aria-label="Theme">
+          <button data-theme-opt="light" aria-label="Light theme" role="radio"><i data-lucide="sun"></i></button>
+          <button data-theme-opt="dark" aria-label="Dark theme" role="radio"><i data-lucide="moon"></i></button>
+          <button data-theme-opt="system" aria-label="System theme" role="radio"><i data-lucide="monitor"></i></button>
         </div>
-    </div>
+      </div>
+    </header>
 
-    <div class="input-bar">
-        <input id="msg" placeholder="Type your issue..." />
-        <button onclick="send()">Send</button>
-    </div>
+    <section class="thread" id="thread" aria-live="polite">
+      <!-- Welcome screen -->
+      <div class="welcome" id="welcome">
+        <div class="eyebrow" id="greeting"><i data-lucide="calendar"></i><span></span></div>
+        <h1>How can I help your <em>city</em> today?</h1>
+        <p class="lead">Describe a civic problem in English or Roman Urdu. I'll find the right authority, the helpline and the next steps, or draft a complaint letter you can send.</p>
+        <div class="starter-grid" id="starterGrid"></div>
+        <button class="letter-cta" id="letterCta">
+          <span class="letter-cta-icon"><i data-lucide="file-pen-line"></i></span>
+          <span><strong>Draft a complaint letter</strong><small>Formal letter or email to WASA, LESCO, LWMC, the police and more</small></span>
+          <i data-lucide="arrow-right"></i>
+        </button>
+      </div>
+      <div class="messages" id="messages"></div>
+    </section>
+
+    <footer class="composer-wrap">
+      <form class="composer" id="composer" autocomplete="off">
+        <textarea id="msg" rows="1" maxlength="1000" placeholder="Ask about garbage, water, electricity, gas, roads, crime…" aria-label="Your message"></textarea>
+        <button type="submit" class="send-btn" id="sendBtn" aria-label="Send message" disabled><i data-lucide="arrow-up"></i></button>
+      </form>
+      <div class="composer-hint">
+        <span><kbd>Enter</kbd> to send · <kbd>Shift</kbd>+<kbd>Enter</kbd> for a new line</span>
+        <span id="charCount" class="char-count"></span>
+      </div>
+      <p class="disclaimer">Civic AI can make mistakes. Check numbers before relying on them. In an emergency call <a href="tel:15">15</a> or <a href="tel:1122">1122</a>.</p>
+    </footer>
+  </main>
 </div>
 
-</div>
+<div class="toasts" id="toasts" aria-live="polite"></div>
 
-<script src="https://cdn.jsdelivr.net/npm/marked@12/marked.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/dompurify@3/dist/purify.min.js"></script>
+<script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/dompurify@3.1.6/dist/purify.min.js"></script>
 <script src="{{ url_for('static', filename='script.js') }}"></script>
-
 </body>
 </html>

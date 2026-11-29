@@ -1,5 +1,6 @@
 """Hybrid retrieval: dense cosine similarity (Model2Vec) + sparse BM25 keyword score."""
 import json
+import logging
 import math
 import os
 import re
@@ -9,8 +10,10 @@ from functools import lru_cache
 
 import numpy as np
 
-from config import INDEX_DIR
+from config import INDEX_DIR, TOP_K
 from rag.embeddings import embed
+
+log = logging.getLogger(__name__)
 
 DENSE_WEIGHT = 0.7      # share of the final score from semantic similarity
 SIM_FLOOR, SIM_CEIL = 0.15, 0.75   # cosine range mapped to 0-100% confidence
@@ -57,9 +60,10 @@ def _bm25(query, tfs, lengths, idf):
     return scores
 
 
-def get_docs(query, k=5):
+def get_docs(query, k=TOP_K):
+    """Return (docs, confidence). Each doc carries its hybrid score in metadata."""
     vectors, chunks, tfs, lengths, idf = _load_index()
-    if not chunks:
+    if not chunks or not query.strip():
         return [], 0
 
     dense = vectors @ embed([query])[0]
@@ -69,11 +73,12 @@ def get_docs(query, k=5):
     hybrid = DENSE_WEIGHT * dense + (1 - DENSE_WEIGHT) * sparse
 
     top = np.argsort(-hybrid)[:k]
-    docs = [Doc(chunks[i]["text"], {"source": chunks[i]["source"]}) for i in top]
+    docs = [Doc(chunks[i]["text"], {"source": chunks[i]["source"], "score": float(hybrid[i])})
+            for i in top]
 
     # Confidence reflects semantic match quality of the best chunk
     best = float(dense[top].max())
     confidence = round((best - SIM_FLOOR) / (SIM_CEIL - SIM_FLOOR) * 100)
     confidence = max(0, min(100, confidence))
-    print(f"TOP SIM: {best:.3f}  CONFIDENCE: {confidence}%")
+    log.info("retrieval top_sim=%.3f confidence=%d", best, confidence)
     return docs, confidence
